@@ -41,16 +41,16 @@ go run ./cmd/server
 # → http://localhost:8080
 ```
 
-**2. Next.js**
+**2. React（Vite）**
 
 ```bash
 cd /Users/Jobs1/AI/emargo
 npm install --prefix apps/web
-API_URL=http://localhost:8080 npm --prefix apps/web run dev
+npm --prefix apps/web run dev
 # → http://localhost:3000 （Vite が /api を localhost:8080 にプロキシ）
 ```
 
-ブラウザは `http://localhost:3000` の `/api/*` を Next の rewrite 経由で Go に転送します。
+ブラウザは `http://localhost:3000` から利用します。
 
 ## Docker（この PC 上）
 
@@ -66,12 +66,46 @@ docker compose up --build
 
 または `make docker-up`（`.env.docker` が無ければ `.env.docker.example` をコピーします）。
 
+### macOS（ダブルクリックで起動・停止）
+
+**`.vbs` と `.bat` は Windows 専用です。** macOS では開くアプリがなく、キャプチャのような警告になります。
+
+| ファイル | 内容 |
+|----------|------|
+| **`Start.command`** | ダブルクリックで **ターミナル** が開き、`docker compose up -d --build` を実行 |
+| **`Stop.command`** | ダブルクリックで `docker compose down` を実行 |
+
+初回だけターミナルで実行権限を付けると確実です（Finder からだとブロックされる場合があります）。
+
+```bash
+cd /path/to/emargo
+chmod +x Start.command Stop.command
+```
+
+その後、Finder で **`Start.command`** をダブルクリックしてください。
+
+### Windows（バッチで起動・停止）
+
+リポジトリをクローンしたフォルダで、**Docker Desktop を起動した状態**で次を実行します。
+
+| ファイル | 内容 |
+|----------|------|
+| **`Start.vbs`** / **`Stop.vbs`** | **推奨（ダブルクリック用）** `.bat` が Visual Studio Code / **Antigravity** 等のエディタの既定になっているとき、`cmd.exe` 経由でバッチを実行します |
+| `Start.bat` | `docker compose up -d --build`。`.env.docker` が無い場合は例からコピー |
+| `Stop.bat` | `docker compose down` |
+
+`.bat` をダブルクリックしたときにエディタだけが開く場合は、**`Start.vbs` / `Stop.vbs` をダブルクリック**してください。
+
+恒久対策として Windows の「既定のアプリ」で `.bat` の関連付けを **ターミナル / コマンド プロンプト** に戻すこともできます（設定 → アプリ → 既定のアプリ → `.bat` を検索）。
+
+初回は `.env.docker` に API キーを書いてから再度起動してください。
+
 - **UI**: http://localhost:3000  
 - **API 直叩き**（デバッグ用）: http://localhost:8080  
 
-`web` イメージはビルド時に `API_URL=http://api:8080` を渡し、コンテナ内の Next が `api` サービスへプロキシします。ホストのブラウザからは常に `:3000` だけ見れば足ります。
+`web` コンテナの nginx が `/api` を `api` サービス（Go）へプロキシします。
 
-停止: `docker compose down`
+停止: **`Stop.command`**（macOS）／ **`Stop.vbs` / `Stop.bat`**（Windows）／ または `docker compose down`
 
 ## API
 
