@@ -1,0 +1,14 @@
+{
+  "name": "emargo",
+  "private": true,
+  "scripts": {
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev:api": "cd apps/api && go run ./cmd/server",
+    "build:web": "npm --prefix apps/web run build",
+    "build:api": "cd apps/api && go build -o bin/api ./cmd/server",
+    "build": "npm run build:web && npm run build:api"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,29 @@
+# ローカル PC の Docker で API + Web を起動する
+# 1) cp .env.docker.example .env.docker
+# 2) .env.docker に API キーを記入
+# 3) docker compose up --build
+# ブラウザ: http://localhost:3000 （/api はコンテナ内で api サービスへプロキシ）
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env.docker
+    environment:
+      PORT: "8080"
+      CORS_ORIGIN: "http://localhost:3000"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "3000:80"
+    environment:
+      API_UPSTREAM: http://api:8080
+    depends_on:
+      - api
