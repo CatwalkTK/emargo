@@ -10,6 +10,8 @@ var CheckModes = []models.ModeInfo{
 	{ID: models.ModeSecurity, Name: "セキュリティチェック", Description: "個人情報、機密情報、認証情報の扱いを確認します"},
 	{ID: models.ModeAIHallucination, Name: "AIハルシネーションチェック", Description: "事実っぽいが根拠不明な表現を確認します"},
 	{ID: models.ModeStudentReport, Name: "学生レポートチェック", Description: "論理性、根拠、表現の自然さを確認します"},
+	{ID: models.ModePatentAttorney, Name: "弁理士レビュー", Description: "新規性喪失リスク、権利範囲、知的財産表現などを確認します"},
+	{ID: models.ModeTaxAccountant, Name: "税理士レビュー", Description: "税務リスク、断定表現、根拠資料、申告・経理の整合性を確認します"},
 }
 
 func IsValidMode(m models.CheckMode) bool {

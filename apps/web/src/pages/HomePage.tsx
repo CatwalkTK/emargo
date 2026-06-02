@@ -1,16 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  ACCEPTED_FILE_TYPES,
+  MAX_TEXT_LENGTH,
+  SUPPORTED_FORMATS_LABEL,
+  extractFileText,
+  getFileFormatInfo,
+} from "../lib/extractFileText";
 import type { CheckModeId, CheckResponse, LlmProvider, ModeInfo } from "../types";
+
+type InputMode = "paste" | "file";
 
 export function HomePage() {
   const [modes, setModes] = useState<ModeInfo[]>([]);
   const [mode, setMode] = useState<CheckModeId>("customer_review");
   const [provider, setProvider] = useState<LlmProvider>("openai");
+  const [inputMode, setInputMode] = useState<InputMode>("paste");
   const [text, setText] = useState("");
   const [memo, setMemo] = useState("");
+  const [attachedFile, setAttachedFile] = useState<File | null>(null);
+  const [fileFormatLabel, setFileFormatLabel] = useState<string | null>(null);
+  const [fileLoading, setFileLoading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CheckResponse | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch("/api/modes")
@@ -45,6 +60,55 @@ export function HomePage() {
     }
   }, [mode, text, memo, provider]);
 
+  const handleFile = useCallback(async (file: File) => {
+    setError(null);
+    setFileLoading(true);
+    try {
+      const extracted = await extractFileText(file);
+      const formatInfo = getFileFormatInfo(file);
+      setAttachedFile(file);
+      setFileFormatLabel(formatInfo?.label ?? null);
+      setText(extracted);
+    } catch (e) {
+      setAttachedFile(null);
+      setFileFormatLabel(null);
+      setText("");
+      setError(e instanceof Error ? e.message : "ファイルの読み込みに失敗しました");
+    } finally {
+      setFileLoading(false);
+    }
+  }, []);
+
+  const onFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) void handleFile(file);
+    e.target.value = "";
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) void handleFile(file);
+  };
+
+  const clearFile = () => {
+    setAttachedFile(null);
+    setFileFormatLabel(null);
+    setText("");
+    setError(null);
+  };
+
+  const switchInputMode = (next: InputMode) => {
+    setInputMode(next);
+    setError(null);
+    if (next === "paste") {
+      setAttachedFile(null);
+    }
+  };
+
+  const canSubmit = text.trim().length > 0 && !fileLoading;
+
   const copyRevised = () => {
     if (result?.revisedText) void navigator.clipboard.writeText(result.revisedText);
   };
@@ -52,9 +116,21 @@ export function HomePage() {
   const recheck = () => {
     if (result?.revisedText) {
       setText(result.revisedText);
+      setAttachedFile(null);
+      setInputMode("paste");
       setResult(null);
       void runCheck();
     }
+  };
+
+  const startNewCheck = () => {
+    setResult(null);
+    setError(null);
+    setText("");
+    setAttachedFile(null);
+    setFileFormatLabel(null);
+    setMemo("");
+    setInputMode("paste");
   };
 
   return (
@@ -99,16 +175,130 @@ export function HomePage() {
           </div>
 
           <div className="row">
-            <label htmlFor="text">チェックしたい文章</label>
-            <textarea
-              id="text"
-              placeholder="文章を貼り付けてください（最大10,000文字）"
-              value={text}
-              maxLength={10000}
-              onChange={(e) => setText(e.target.value)}
-            />
-            <p className="meta">{text.length} / 10,000 文字</p>
+            <span className="label-like">入力方法</span>
+            <div className="input-mode-tabs" role="tablist" aria-label="入力方法">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inputMode === "paste"}
+                className={inputMode === "paste" ? "active" : ""}
+                onClick={() => switchInputMode("paste")}
+              >
+                テキスト貼り付け
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inputMode === "file"}
+                className={inputMode === "file" ? "active" : ""}
+                onClick={() => switchInputMode("file")}
+              >
+                ファイル添付（マルチフォーマット）
+              </button>
+            </div>
           </div>
+
+          {inputMode === "paste" ? (
+            <div className="row">
+              <label htmlFor="text">チェックしたい文章</label>
+              <textarea
+                id="text"
+                placeholder="文章を貼り付けてください（最大10,000文字）"
+                value={text}
+                maxLength={MAX_TEXT_LENGTH}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <p className="meta">
+                {text.length} / {MAX_TEXT_LENGTH.toLocaleString()} 文字
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="row">
+                <label htmlFor="file-input">ファイル</label>
+                <div
+                  className={`file-dropzone${dragOver ? " drag-over" : ""}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOver(true);
+                  }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={onDrop}
+                >
+                  <input
+                    ref={fileInputRef}
+                    id="file-input"
+                    type="file"
+                    accept={ACCEPTED_FILE_TYPES}
+                    className="file-input-hidden"
+                    onChange={onFileInputChange}
+                  />
+                  {fileLoading ? (
+                    <p>ファイルを読み込み中…</p>
+                  ) : attachedFile ? (
+                    <>
+                      <p className="file-name">
+                        {attachedFile.name}
+                        {fileFormatLabel && (
+                          <span className="format-badge">{fileFormatLabel}</span>
+                        )}
+                      </p>
+                      <p className="meta">
+                        {(attachedFile.size / 1024).toFixed(1)} KB · {text.length} /{" "}
+                        {MAX_TEXT_LENGTH.toLocaleString()} 文字
+                      </p>
+                      <div className="file-dropzone-actions">
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          別のファイルを選ぶ
+                        </button>
+                        <button type="button" className="secondary" onClick={clearFile}>
+                          クリア
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p>ここにファイルをドロップ</p>
+                      <p className="meta">または</p>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        ファイルを選択
+                      </button>
+                      <p className="meta file-hint">
+                        マルチフォーマット対応: {SUPPORTED_FORMATS_LABEL}
+                        <br />
+                        最大5MB · 抽出後10,000文字までチェック可能
+                        <br />
+                        古い .doc / .ppt は .docx / .pptx に変換してください
+                      </p>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {text.trim() && (
+                <div className="row">
+                  <label htmlFor="text-from-file">抽出した文章（編集可）</label>
+                  <textarea
+                    id="text-from-file"
+                    value={text}
+                    maxLength={MAX_TEXT_LENGTH}
+                    onChange={(e) => setText(e.target.value)}
+                  />
+                  <p className="meta">
+                    {text.length} / {MAX_TEXT_LENGTH.toLocaleString()} 文字
+                  </p>
+                </div>
+              )}
+            </>
+          )}
 
           <div className="row">
             <label htmlFor="memo">任意メモ（提出先・用途など）</label>
@@ -125,7 +315,7 @@ export function HomePage() {
           <button
             type="button"
             className="primary"
-            disabled={loading || !text.trim()}
+            disabled={loading || !canSubmit}
             onClick={() => void runCheck()}
           >
             {loading ? "チェック中…" : "怒られる前にチェックする"}
@@ -197,14 +387,7 @@ export function HomePage() {
             <button type="button" className="secondary" onClick={() => void recheck()}>
               再チェック
             </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setResult(null);
-                setError(null);
-              }}
-            >
+            <button type="button" className="secondary" onClick={startNewCheck}>
               新しい文章をチェック
             </button>
           </div>

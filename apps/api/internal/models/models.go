@@ -19,6 +19,8 @@ const (
 	ModeSecurity        CheckMode = "security"
 	ModeAIHallucination CheckMode = "ai_hallucination"
 	ModeStudentReport   CheckMode = "student_report"
+	ModePatentAttorney  CheckMode = "patent_attorney"
+	ModeTaxAccountant   CheckMode = "tax_accountant"
 )
 
 type Provider string

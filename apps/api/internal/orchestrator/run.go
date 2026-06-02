@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/emargo/api/internal/agents"
 	"github.com/emargo/api/internal/core"
@@ -15,7 +16,7 @@ import (
 	"github.com/emargo/api/internal/prompts"
 )
 
-const globalTimeout = 28 * time.Second
+const globalTimeout = 110 * time.Second
 
 var (
 	ErrTimeout   = errors.New("TIMEOUT")
@@ -147,10 +148,10 @@ func ValidateRequest(req *models.CheckRequest) error {
 	if text == "" {
 		return fmt.Errorf("empty text")
 	}
-	if len(req.Text) > 10000 {
+	if utf8.RuneCountInString(req.Text) > 10000 {
 		return fmt.Errorf("text too long")
 	}
-	if len(req.Memo) > 2000 {
+	if utf8.RuneCountInString(req.Memo) > 2000 {
 		return fmt.Errorf("memo too long")
 	}
 	if req.Provider != "" && req.Provider != models.ProviderOpenAI && req.Provider != models.ProviderClaude {

@@ -57,6 +57,26 @@ func CalculateScore(issues []models.Issue, mode models.CheckMode) ScoreResult {
 		}
 	}
 
+	if mode == models.ModePatentAttorney {
+		for _, i := range issues {
+			if severityRank[i.Severity] >= severityRank[models.SeverityHigh] &&
+				(strings.Contains(i.RiskType, "新規性") || strings.Contains(i.RiskType, "知財")) {
+				score = min(score, 64)
+				break
+			}
+		}
+	}
+
+	if mode == models.ModeTaxAccountant {
+		for _, i := range issues {
+			if severityRank[i.Severity] >= severityRank[models.SeverityHigh] &&
+				(strings.Contains(i.RiskType, "税務") || strings.Contains(i.RiskType, "申告")) {
+				score = min(score, 69)
+				break
+			}
+		}
+	}
+
 	if mode == models.ModeCEOReview || mode == models.ModeInternalReport {
 		execGaps := 0
 		keys := []string{"結論", "担当", "期限", "数字", "費用対効果"}
@@ -108,6 +128,10 @@ func deductionFor(riskType string, severity models.Severity) int {
 	}{
 		{"個人情報・機密情報", map[models.Severity]int{models.SeverityCritical: 30}},
 		{"法務", map[models.Severity]int{models.SeverityHigh: 20}},
+		{"新規性喪失", map[models.Severity]int{models.SeverityCritical: 30, models.SeverityHigh: 20}},
+		{"知財リスク", map[models.Severity]int{models.SeverityHigh: 18}},
+		{"税務リスク", map[models.Severity]int{models.SeverityHigh: 18}},
+		{"税務断定", map[models.Severity]int{models.SeverityHigh: 15}},
 		{"根拠不明", map[models.Severity]int{models.SeverityHigh: 15}},
 		{"断定表現", map[models.Severity]int{models.SeverityMedium: 10}},
 		{"曖昧表現", map[models.Severity]int{models.SeverityMedium: 8}},

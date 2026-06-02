@@ -5,7 +5,9 @@ export type CheckModeId =
   | "contract_legal"
   | "security"
   | "ai_hallucination"
-  | "student_report";
+  | "student_report"
+  | "patent_attorney"
+  | "tax_accountant";
 
 export type LlmProvider = "openai" | "claude";
 export type Severity = "low" | "medium" | "high" | "critical";

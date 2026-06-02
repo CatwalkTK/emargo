@@ -9,7 +9,7 @@ import (
 	"github.com/emargo/api/internal/prompts"
 )
 
-const agentTimeout = 18 * time.Second
+const agentTimeout = 45 * time.Second
 
 func RunSpecialist(
 	ctx context.Context,
@@ -67,7 +67,7 @@ func RunWriter(
 	}
 
 	system, user := prompts.BuildWriterPrompt(mode, text, issues, memo)
-	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
 	ch := make(chan models.WriterOutput, 1)

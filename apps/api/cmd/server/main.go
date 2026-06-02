@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/emargo/api/internal/envfile"
 	"github.com/emargo/api/internal/handlers"
 	"github.com/emargo/api/internal/llm"
 	"github.com/emargo/api/internal/middleware"
@@ -12,6 +13,8 @@ import (
 )
 
 func main() {
+	envfile.Load(".env")
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

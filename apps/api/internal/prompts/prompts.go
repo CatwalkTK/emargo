@@ -16,6 +16,8 @@ const (
 	AgentExpression  SpecialistAgent = "expression"
 	AgentExecutive   SpecialistAgent = "executive"
 	AgentAISmell     SpecialistAgent = "ai_smell"
+	AgentPatent      SpecialistAgent = "patent"
+	AgentTax         SpecialistAgent = "tax"
 )
 
 const baseSystem = `あなたは、ビジネス文書の提出前安全点検を行うAIエージェントの一部です。
@@ -41,6 +43,14 @@ riskType には「表現リスク」「曖昧表現」などを使ってくだ�
 riskType には「経営視点」「結論不明」「担当不明」などを使ってください。`,
 	AgentAISmell: `不自然な定型文、過剰な一般論、抽象的すぎる説明を検出してください。
 riskType には「AI臭さ」を使ってください。`,
+	AgentPatent: `弁理士視点で知的財産リスクを検出してください。出願前の発明・アイデアの公開による新規性喪失リスク、
+権利範囲を過度に広く断定する表現、特許・実用新案・商標・意匠の権利状態の誤った断定（「特許取得済み」「特許出願中」等の根拠不明な主張）、
+他社特許の侵害可能性に触れる断定、先行技術調査をしていない断定を検出してください。
+riskType には「知財リスク」「新規性喪失」「権利範囲」「特許表現」などを使ってください。`,
+	AgentTax: `税理士視点で税務・経理リスクを検出してください。税額・税区分・損金算入可否・消費税の取り扱いに関する根拠不明な断定、
+節税効果や還付額の保証的表現、勘定科目や会計処理の誤り、申告期限・納期限に関する不正確な記述、
+根拠資料（領収書・契約書・帳簿）への言及不足を検出してください。税務判断は断定せず「税理士・税務署への確認が必要」と促してください。
+riskType には「税務リスク」「税務断定」「経理整合性」「申告期限」などを使ってください。`,
 }
 
 var modeAgents = map[models.CheckMode][]SpecialistAgent{
@@ -51,6 +61,8 @@ var modeAgents = map[models.CheckMode][]SpecialistAgent{
 	models.ModeSecurity:        {AgentSecurity, AgentFact},
 	models.ModeAIHallucination: {AgentFact, AgentAISmell},
 	models.ModeStudentReport:   {AgentFact, AgentExpression, AgentAISmell},
+	models.ModePatentAttorney:  {AgentPatent, AgentLegal, AgentFact},
+	models.ModeTaxAccountant:   {AgentTax, AgentFact, AgentLegal},
 }
 
 var modeContext = map[models.CheckMode]string{
@@ -61,6 +73,8 @@ var modeContext = map[models.CheckMode]string{
 	models.ModeSecurity:        "個人情報、認証情報、非公開情報、脆弱性悪用につながる記述を重点的に見てください。",
 	models.ModeAIHallucination: "事実っぽいが根拠不明な表現を重点的に見てください。",
 	models.ModeStudentReport:   "論理性、根拠、表現の自然さを重点的に見てください。",
+	models.ModePatentAttorney:  "出願前の発明公開による新規性喪失、権利範囲の過度な断定、特許・商標・意匠の権利状態の根拠不明な主張、他社権利侵害の断定を重点的に見てください。",
+	models.ModeTaxAccountant:   "税額・税区分・損金算入・消費税の根拠不明な断定、節税効果の保証表現、勘定科目や会計処理の誤り、申告期限の不正確さ、根拠資料の不足を重点的に見てください。",
 }
 
 func AgentsForMode(mode models.CheckMode) []SpecialistAgent {
